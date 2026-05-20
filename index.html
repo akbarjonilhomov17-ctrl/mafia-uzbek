@@ -1,0 +1,1759 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🔫 Mafia Online</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <style>
+      :root {
+        --bg: #0a0806;
+        --bg2: #110e0b;
+        --bg3: #1a1410;
+        --card: #1e1810;
+        --gold: #c9932a;
+        --gold2: #e8b84b;
+        --red: #8b1a1a;
+        --red2: #c0392b;
+        --cream: #e8dcc8;
+        --muted: #7a6a50;
+        --border: #2a2018;
+        --green: #2d6a2d;
+        --green2: #4caf50;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: var(--bg);
+        color: var(--cream);
+        font-family: "Crimson Pro", serif;
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background: repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 2px,
+          rgba(0, 0, 0, 0.03) 2px,
+          rgba(0, 0, 0, 0.03) 4px
+        );
+        pointer-events: none;
+        z-index: 1000;
+      }
+      h1,
+      h2,
+      h3,
+      .big {
+        font-family: "Bebas Neue", sans-serif;
+        letter-spacing: 2px;
+      }
+
+      /* LOBBY */
+      #lobby {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 2rem;
+        gap: 1.5rem;
+      }
+      .title-block {
+        text-align: center;
+      }
+      .title-block h1 {
+        font-size: clamp(3rem, 10vw, 7rem);
+        color: var(--gold);
+        text-shadow:
+          0 0 40px rgba(201, 147, 42, 0.4),
+          2px 2px 0 #000;
+        line-height: 1;
+      }
+      .title-block p {
+        color: var(--muted);
+        font-style: italic;
+        font-size: 1.1rem;
+        margin-top: 0.5rem;
+      }
+      .lobby-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-top: 2px solid var(--gold);
+        padding: 2rem;
+        width: 100%;
+        max-width: 420px;
+        position: relative;
+      }
+      .lobby-card::before {
+        content: "◆";
+        position: absolute;
+        top: -1px;
+        left: 50%;
+        transform: translateX(-50%) translateY(-50%);
+        color: var(--gold);
+        background: var(--card);
+        padding: 0 8px;
+        font-size: 12px;
+      }
+      .field-label {
+        font-size: 0.75rem;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 6px;
+        display: block;
+      }
+      input[type="text"],
+      input[type="number"] {
+        width: 100%;
+        background: var(--bg2);
+        border: 1px solid var(--border);
+        border-bottom: 1px solid var(--gold);
+        color: var(--cream);
+        padding: 10px 14px;
+        font-family: "Crimson Pro", serif;
+        font-size: 1.05rem;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+      input:focus {
+        border-bottom-color: var(--gold2);
+      }
+      .field-group {
+        margin-bottom: 1.2rem;
+      }
+      .btn {
+        background: var(--gold);
+        color: #1a1000;
+        border: none;
+        padding: 12px 28px;
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 1.2rem;
+        letter-spacing: 2px;
+        cursor: pointer;
+        transition: all 0.2s;
+        width: 100%;
+        display: block;
+        text-align: center;
+      }
+      .btn:hover {
+        background: var(--gold2);
+        transform: translateY(-1px);
+      }
+      .btn:active {
+        transform: translateY(0);
+      }
+      .btn.secondary {
+        background: transparent;
+        color: var(--gold);
+        border: 1px solid var(--gold);
+        margin-top: 0.5rem;
+      }
+      .btn.secondary:hover {
+        background: rgba(201, 147, 42, 0.1);
+      }
+      .btn.danger {
+        background: var(--red2);
+        color: white;
+      }
+      .btn.danger:hover {
+        background: #e74c3c;
+      }
+      .btn.ghost {
+        background: transparent;
+        color: var(--muted);
+        border: 1px solid var(--border);
+        font-size: 0.85rem;
+        padding: 8px 16px;
+        width: auto;
+      }
+      .btn.ghost:hover {
+        border-color: var(--muted);
+        color: var(--cream);
+      }
+      .divider {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        color: var(--muted);
+        font-size: 0.8rem;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin: 1rem 0;
+      }
+      .divider::before,
+      .divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--border);
+      }
+      .msg {
+        font-size: 0.9rem;
+        color: var(--muted);
+        font-style: italic;
+        text-align: center;
+        min-height: 1.2em;
+      }
+      .msg.err {
+        color: var(--red2);
+      }
+
+      /* WAITING */
+      #waiting {
+        display: none;
+        min-height: 100vh;
+        padding: 2rem;
+      }
+      .room-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem 1.5rem;
+        background: var(--card);
+        border-bottom: 2px solid var(--gold);
+        margin-bottom: 2rem;
+      }
+      .room-code {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 1.5rem;
+        color: var(--gold);
+        letter-spacing: 4px;
+      }
+      .room-code span {
+        font-size: 0.75rem;
+        color: var(--muted);
+        display: block;
+        letter-spacing: 1px;
+      }
+      .players-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+      }
+      .player-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        padding: 1rem;
+        text-align: center;
+        position: relative;
+      }
+      .player-card.host {
+        border-color: var(--gold);
+      }
+      .player-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: var(--bg3);
+        border: 2px solid var(--border);
+        margin: 0 auto 0.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+      }
+      .player-card.host .player-avatar {
+        border-color: var(--gold);
+      }
+      .player-name {
+        font-size: 0.95rem;
+        color: var(--cream);
+      }
+      .host-badge {
+        font-size: 0.65rem;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--gold);
+        margin-top: 2px;
+      }
+      .player-slot {
+        background: var(--bg2);
+        border: 1px dashed var(--border);
+        padding: 1rem;
+        text-align: center;
+        color: var(--muted);
+        font-style: italic;
+        font-size: 0.85rem;
+      }
+      .settings-row {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+        align-items: flex-end;
+      }
+      .settings-row .field-group {
+        flex: 1;
+        margin-bottom: 0;
+      }
+      .chat-box {
+        background: var(--bg2);
+        border: 1px solid var(--border);
+        height: 200px;
+        overflow-y: auto;
+        padding: 0.75rem;
+        margin-bottom: 0.75rem;
+        font-size: 0.9rem;
+        scroll-behavior: smooth;
+      }
+      .chat-msg {
+        padding: 3px 0;
+        border-bottom: 1px solid rgba(42, 32, 24, 0.5);
+      }
+      .chat-msg .who {
+        color: var(--gold);
+        font-weight: 600;
+      }
+      .chat-msg.system .who {
+        color: var(--muted);
+        font-style: italic;
+      }
+      .chat-input-row {
+        display: flex;
+        gap: 0.5rem;
+      }
+      .chat-input-row input {
+        flex: 1;
+      }
+      .chat-input-row .btn {
+        width: auto;
+      }
+
+      /* GAME */
+      #game {
+        display: none;
+        min-height: 100vh;
+      }
+      .game-header {
+        background: var(--card);
+        border-bottom: 2px solid var(--gold);
+        padding: 0.75rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .phase-badge {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 1.4rem;
+        letter-spacing: 3px;
+      }
+      .phase-badge.day {
+        color: var(--gold2);
+      }
+      .phase-badge.night {
+        color: #6a9fd8;
+      }
+      .phase-badge.voting {
+        color: var(--red2);
+      }
+      .timer-ring {
+        width: 52px;
+        height: 52px;
+        position: relative;
+      }
+      .game-body {
+        display: grid;
+        grid-template-columns: 1fr 280px;
+        gap: 0;
+        min-height: calc(100vh - 60px);
+      }
+      .game-main {
+        padding: 1.5rem;
+      }
+      .game-sidebar {
+        background: var(--bg2);
+        border-left: 1px solid var(--border);
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+      .role-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-top: 3px solid var(--gold);
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+        text-align: center;
+      }
+      .role-icon {
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+      }
+      .role-name {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 1.6rem;
+        letter-spacing: 3px;
+      }
+      .role-name.mafia {
+        color: var(--red2);
+      }
+      .role-name.detective {
+        color: #5b9bd5;
+      }
+      .role-name.doctor {
+        color: var(--green2);
+      }
+      .role-name.civilian {
+        color: var(--cream);
+      }
+      .role-desc {
+        font-size: 0.85rem;
+        color: var(--muted);
+        font-style: italic;
+        margin-top: 0.5rem;
+      }
+      .players-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .player-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.6rem 0.75rem;
+        background: var(--card);
+        border: 1px solid var(--border);
+        cursor: pointer;
+        transition: all 0.2s;
+        position: relative;
+      }
+      .player-row:hover:not(.dead):not(.self) {
+        border-color: var(--gold);
+      }
+      .player-row.dead {
+        opacity: 0.4;
+        pointer-events: none;
+      }
+      .player-row.dead .player-name::after {
+        content: " ☠";
+      }
+      .player-row.self {
+        border-color: var(--green);
+        cursor: default;
+      }
+      .player-row.targeted {
+        border-color: var(--red2);
+        background: rgba(139, 26, 26, 0.15);
+      }
+      .player-row.selected {
+        border-color: var(--gold2);
+        background: rgba(201, 147, 42, 0.1);
+      }
+      .p-emoji {
+        font-size: 1.3rem;
+        width: 28px;
+        text-align: center;
+      }
+      .p-name {
+        flex: 1;
+        font-size: 0.95rem;
+      }
+      .p-tag {
+        font-size: 0.65rem;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        padding: 2px 6px;
+        border-radius: 2px;
+      }
+      .p-tag.you {
+        background: rgba(45, 106, 45, 0.3);
+        color: var(--green2);
+      }
+      .p-tag.dead-tag {
+        background: rgba(139, 26, 26, 0.3);
+        color: var(--red2);
+      }
+      .action-area {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-top: 2px solid var(--gold);
+        padding: 1rem;
+        margin-top: 1rem;
+      }
+      .action-title {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 1.1rem;
+        letter-spacing: 2px;
+        color: var(--gold);
+        margin-bottom: 0.75rem;
+      }
+      .vote-bar {
+        height: 6px;
+        background: var(--bg3);
+        margin-top: 4px;
+      }
+      .vote-fill {
+        height: 100%;
+        background: var(--red2);
+        transition: width 0.4s;
+      }
+      .vote-count {
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .log-box {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        padding: 0.75rem;
+        max-height: 220px;
+        overflow-y: auto;
+        font-size: 0.85rem;
+        line-height: 1.7;
+      }
+      .log-entry {
+        padding: 2px 0;
+      }
+      .log-entry.important {
+        color: var(--gold);
+      }
+      .log-entry.death {
+        color: var(--red2);
+      }
+      .log-entry.system {
+        color: var(--muted);
+        font-style: italic;
+      }
+      .outcome-banner {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.85);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 600;
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+      .outcome-banner h1 {
+        font-size: clamp(2.5rem, 8vw, 5rem);
+        letter-spacing: 4px;
+      }
+      .outcome-banner.mafia-wins h1 {
+        color: var(--red2);
+      }
+      .outcome-banner.city-wins h1 {
+        color: var(--green2);
+      }
+      .sidebar-section-title {
+        font-size: 0.65rem;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 0.5rem;
+        display: block;
+      }
+      .status-bar {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.5rem;
+      }
+      .stat-chip {
+        background: var(--card);
+        border: 1px solid var(--border);
+        padding: 6px 14px;
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .stat-chip .val {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 1.1rem;
+      }
+      .announce-bar {
+        background: rgba(201, 147, 42, 0.1);
+        border: 1px solid var(--gold);
+        padding: 0.6rem 1rem;
+        font-style: italic;
+        font-size: 0.95rem;
+        color: var(--cream);
+        margin-bottom: 1rem;
+        min-height: 2.5rem;
+        display: flex;
+        align-items: center;
+      }
+      @media (max-width: 680px) {
+        .game-body {
+          grid-template-columns: 1fr;
+        }
+        .game-sidebar {
+          border-left: none;
+          border-top: 1px solid var(--border);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- LOBBY -->
+    <div id="lobby">
+      <div class="title-block">
+        <h1>MAFIA</h1>
+        <p>Online multiplayer — 4 to 10 o'yinchi</p>
+      </div>
+      <div class="lobby-card" id="lc-main">
+        <div class="field-group">
+          <label class="field-label">Ismingiz</label>
+          <input
+            type="text"
+            id="inp-name"
+            placeholder="Joker, Don, Sherlock..."
+            maxlength="20"
+          />
+        </div>
+        <button class="btn" onclick="createRoom()">Yangi xona ochish</button>
+        <div class="divider">yoki</div>
+        <div class="field-group">
+          <label class="field-label">Xona kodi</label>
+          <input
+            type="text"
+            id="inp-code"
+            placeholder="ABCD"
+            maxlength="4"
+            style="
+              text-transform: uppercase;
+              letter-spacing: 4px;
+              font-family: &quot;JetBrains Mono&quot;, monospace;
+              font-size: 1.3rem;
+            "
+          />
+        </div>
+        <button class="btn secondary" onclick="joinRoom()">
+          Xonaga kirish
+        </button>
+        <p class="msg" id="lobby-msg"></p>
+      </div>
+      <div
+        style="
+          text-align: center;
+          color: var(--muted);
+          font-size: 0.8rem;
+          max-width: 380px;
+        "
+      >
+        ⚙️ Firebase Realtime Database ga ulangan — haqiqiy vaqt rejimida
+        multiplayer
+      </div>
+    </div>
+
+    <!-- WAITING ROOM -->
+    <div id="waiting">
+      <div class="room-header">
+        <div>
+          <div class="room-code">
+            <span>Xona kodi</span>
+            <span id="disp-code" style="font-size: 2rem">----</span>
+          </div>
+        </div>
+        <div style="display: flex; gap: 0.5rem">
+          <button class="btn ghost" onclick="copyCode()">
+            📋 Kodni nusxalash
+          </button>
+          <button class="btn ghost" onclick="leaveRoom()">Chiqish</button>
+        </div>
+      </div>
+      <div style="padding: 1.5rem">
+        <div id="players-grid" class="players-grid"></div>
+        <div id="host-controls" style="display: none">
+          <div class="settings-row">
+            <div class="field-group">
+              <label class="field-label">Mafia soni</label>
+              <input
+                type="number"
+                id="inp-mafia"
+                value="2"
+                min="1"
+                max="4"
+                style="width: 80px"
+              />
+            </div>
+            <div class="field-group">
+              <label class="field-label">Detektiv</label>
+              <input
+                type="number"
+                id="inp-det"
+                value="1"
+                min="0"
+                max="2"
+                style="width: 80px"
+              />
+            </div>
+            <div class="field-group">
+              <label class="field-label">Doktor</label>
+              <input
+                type="number"
+                id="inp-doc"
+                value="1"
+                min="0"
+                max="2"
+                style="width: 80px"
+              />
+            </div>
+            <div>
+              <button
+                class="btn"
+                onclick="startGame()"
+                style="width: auto; padding: 10px 24px"
+              >
+                O'yinni boshlash
+              </button>
+            </div>
+          </div>
+          <p class="msg" id="start-msg"></p>
+        </div>
+        <div style="margin-top: 1.5rem">
+          <span class="field-label">Guruh chati</span>
+          <div class="chat-box" id="wait-chat"></div>
+          <div class="chat-input-row">
+            <input
+              type="text"
+              id="inp-wchat"
+              placeholder="Xabar..."
+              maxlength="120"
+              onkeydown="if (event.key === 'Enter') sendWaitChat();"
+            />
+            <button class="btn" onclick="sendWaitChat()" style="width: auto">
+              Yuborish
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME -->
+    <div id="game">
+      <div class="game-header">
+        <div style="display: flex; align-items: center; gap: 1rem">
+          <div class="phase-badge day" id="phase-label">KUN</div>
+          <div
+            class="announce-bar"
+            id="announce"
+            style="flex: 1; min-width: 200px"
+          ></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 1rem">
+          <div
+            style="text-align: right; font-size: 0.8rem; color: var(--muted)"
+          >
+            Kun
+            <span
+              id="day-num"
+              style="
+                color: var(--gold);
+                font-family: &quot;Bebas Neue&quot;, sans-serif;
+                font-size: 1.2rem;
+              "
+              >1</span
+            >
+          </div>
+          <svg class="timer-ring" viewBox="0 0 52 52">
+            <circle
+              cx="26"
+              cy="26"
+              r="22"
+              fill="none"
+              stroke="#2a2018"
+              stroke-width="4"
+            />
+            <circle
+              id="timer-circle"
+              cx="26"
+              cy="26"
+              r="22"
+              fill="none"
+              stroke="#c9932a"
+              stroke-width="4"
+              stroke-dasharray="138.2"
+              stroke-dashoffset="0"
+              stroke-linecap="round"
+              transform="rotate(-90 26 26)"
+              style="transition: stroke-dashoffset 1s linear"
+            />
+            <text
+              x="26"
+              y="31"
+              text-anchor="middle"
+              fill="#e8dcc8"
+              font-size="11"
+              font-family="JetBrains Mono,monospace"
+              id="timer-text"
+            >
+              —
+            </text>
+          </svg>
+        </div>
+      </div>
+      <div class="game-body">
+        <div class="game-main">
+          <div class="status-bar" id="status-bar"></div>
+          <div class="role-card" id="role-display">
+            <div class="role-icon" id="role-icon">🎭</div>
+            <div class="role-name" id="role-name">---</div>
+            <div class="role-desc" id="role-desc"></div>
+          </div>
+          <div id="action-area" class="action-area" style="display: none">
+            <div class="action-title" id="action-title">Harakat tanlang</div>
+            <div id="action-content"></div>
+          </div>
+          <div style="margin-top: 1.5rem">
+            <span class="sidebar-section-title">O'yin jurnali</span>
+            <div class="log-box" id="game-log"></div>
+          </div>
+          <div style="margin-top: 1rem">
+            <span class="sidebar-section-title">Guruh chati</span>
+            <div class="chat-box" id="game-chat"></div>
+            <div class="chat-input-row" style="margin-top: 0.5rem">
+              <input
+                type="text"
+                id="inp-gchat"
+                placeholder="Xabar (kun davomida)..."
+                maxlength="120"
+                onkeydown="if (event.key === 'Enter') sendGameChat();"
+              />
+              <button class="btn" onclick="sendGameChat()" style="width: auto">
+                ↩
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="game-sidebar">
+          <div>
+            <span class="sidebar-section-title">O'yinchilar</span>
+            <div class="players-list" id="game-players"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Outcome -->
+    <div class="outcome-banner" id="outcome-banner">
+      <div style="font-size: 4rem" id="outcome-emoji">🏆</div>
+      <h1 id="outcome-title">O'YIN TUGADI</h1>
+      <p
+        id="outcome-desc"
+        style="
+          color: var(--muted);
+          font-style: italic;
+          font-size: 1.1rem;
+          max-width: 400px;
+          text-align: center;
+        "
+      ></p>
+      <button
+        class="btn"
+        onclick="backToLobby()"
+        style="width: auto; padding: 12px 40px; margin-top: 1rem"
+      >
+        Boshqa o'yin
+      </button>
+    </div>
+
+    <script>
+      // ============================================================
+      // FIREBASE CONFIG
+      // ============================================================
+      const firebaseConfig = {
+        apiKey: "AIzaSyDlCQUnh0pF1legTPN97UOopVlhgpiWJYM",
+        authDomain: "mafia-957c6.firebaseapp.com",
+        databaseURL: "https://mafia-957c6-default-rtdb.firebaseio.com",
+        projectId: "mafia-957c6",
+        storageBucket: "mafia-957c6.appspot.com",
+        messagingSenderId: "747980016601",
+        appId: "1:747980016601:web:d5e0e2ed6628ab7c58e7c8",
+      };
+
+      // ============================================================
+      // GLOBAL STATE
+      // ============================================================
+      let db, roomRef, playersRef, chatRef, gameRef;
+      let myId = null,
+        myName = null,
+        roomCode = null;
+      let isHost = false;
+      let playersData = {};
+      let gameState = null;
+      let myRole = null;
+      let selectedTarget = null;
+      let timerInterval = null;
+      let timerTotal = 60;
+      let gchatListenerActive = false;
+      const unsubscribers = [];
+
+      const EMOJIS = [
+        "🤠",
+        "🕵️",
+        "🧙",
+        "🦊",
+        "🎩",
+        "🃏",
+        "🥀",
+        "🎭",
+        "👁️",
+        "🗡️",
+      ];
+
+      // Rollar ta'rifi
+      const ROLES = {
+        mafia: {
+          label: "MAFIA",
+          icon: "🔫",
+          cls: "mafia",
+          desc: "Har kechasi biror odamni o'ldiring. Shaharni egallang.",
+        },
+        detective: {
+          label: "DETEKTIV",
+          icon: "🔍",
+          cls: "detective",
+          desc: "Har kechasi biror odamning rolini aniqlang.",
+        },
+        doctor: {
+          label: "DOKTOR",
+          icon: "💉",
+          cls: "doctor",
+          desc: "Har kechasi biror odamni mafiyadan himoya qiling.",
+        },
+        civilian: {
+          label: "FUQARO",
+          icon: "👤",
+          cls: "civilian",
+          desc: "Mafiyani ovoz orqali chiqaring. Shaharni qutqaring.",
+        },
+      };
+
+      // ============================================================
+      // INIT
+      // ============================================================
+      function init() {
+        try {
+          firebase.initializeApp(firebaseConfig);
+          db = firebase.database();
+          showMsg(
+            "lobby-msg",
+            "✅ Firebase ga ulandi. O'yinni boshlashingiz mumkin!",
+          );
+        } catch (e) {
+          showMsg("lobby-msg", "Firebase ulanish xatosi: " + e.message, true);
+        }
+      }
+
+      function showMsg(id, txt, err = false) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = txt;
+        el.className = "msg" + (err ? " err" : "");
+      }
+
+      function genCode() {
+        return Math.random().toString(36).substring(2, 6).toUpperCase();
+      }
+
+      function genId() {
+        return (
+          Date.now().toString(36) + Math.random().toString(36).substring(2, 5)
+        );
+      }
+
+      function getEmoji(name) {
+        let h = 0;
+        for (let c of name) h = (h * 31 + c.charCodeAt(0)) & 0xffff;
+        return EMOJIS[h % EMOJIS.length];
+      }
+
+      function copyCode() {
+        if (!roomCode) return;
+        navigator.clipboard.writeText(roomCode).then(() => {
+          alert("Xona kodi nusxalandi: " + roomCode);
+        });
+      }
+
+      function escHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      // ============================================================
+      // UNSUBSCRIBE all listeners
+      // ============================================================
+      function unsub() {
+        unsubscribers.forEach((fn) => {
+          try {
+            fn();
+          } catch (e) {}
+        });
+        unsubscribers.length = 0;
+        gchatListenerActive = false;
+      }
+
+      // ============================================================
+      // CREATE ROOM
+      // ============================================================
+      async function createRoom() {
+        const name = document.getElementById("inp-name").value.trim();
+        if (!name) {
+          showMsg("lobby-msg", "Ismingizni kiriting!", true);
+          return;
+        }
+
+        myName = name;
+        myId = genId();
+        roomCode = genCode();
+        isHost = true;
+
+        roomRef = db.ref("rooms/" + roomCode);
+        playersRef = db.ref("rooms/" + roomCode + "/players");
+        gameRef = db.ref("rooms/" + roomCode + "/game");
+        chatRef = db.ref("rooms/" + roomCode + "/chat");
+
+        const pData = {
+          id: myId,
+          name: myName,
+          emoji: getEmoji(myName),
+          alive: true,
+          host: true,
+          joinedAt: Date.now(),
+        };
+
+        try {
+          await roomRef.set({
+            code: roomCode,
+            hostId: myId,
+            status: "waiting",
+            createdAt: Date.now(),
+          });
+          await playersRef.child(myId).set(pData);
+          setupRoomListeners();
+          showWaiting();
+        } catch (error) {
+          showMsg("lobby-msg", "Xona ochishda xatolik: " + error.message, true);
+        }
+      }
+
+      // ============================================================
+      // JOIN ROOM
+      // ============================================================
+      async function joinRoom() {
+        const name = document.getElementById("inp-name").value.trim();
+        const code = document
+          .getElementById("inp-code")
+          .value.trim()
+          .toUpperCase();
+        if (!name) {
+          showMsg("lobby-msg", "Ismingizni kiriting!", true);
+          return;
+        }
+        if (code.length < 4) {
+          showMsg("lobby-msg", "4 harfli kodni kiriting!", true);
+          return;
+        }
+
+        myName = name;
+        myId = genId();
+        roomCode = code;
+        isHost = false;
+
+        roomRef = db.ref("rooms/" + roomCode);
+        playersRef = db.ref("rooms/" + roomCode + "/players");
+        gameRef = db.ref("rooms/" + roomCode + "/game");
+        chatRef = db.ref("rooms/" + roomCode + "/chat");
+
+        try {
+          const snap = await roomRef.once("value");
+          if (!snap.exists()) {
+            showMsg("lobby-msg", "Xona topilmadi!", true);
+            return;
+          }
+          const room = snap.val();
+          if (room.status !== "waiting") {
+            showMsg("lobby-msg", "O'yin boshlangan, kirib bo'lmaydi.", true);
+            return;
+          }
+
+          const pSnap = await playersRef.once("value");
+          const count = pSnap.exists() ? Object.keys(pSnap.val()).length : 0;
+          if (count >= 10) {
+            showMsg("lobby-msg", "Xona to'la!", true);
+            return;
+          }
+
+          await playersRef.child(myId).set({
+            id: myId,
+            name: myName,
+            emoji: getEmoji(myName),
+            alive: true,
+            host: false,
+            joinedAt: Date.now(),
+          });
+
+          setupRoomListeners();
+          showWaiting();
+        } catch (error) {
+          showMsg(
+            "lobby-msg",
+            "Xonaga kirishda xatolik: " + error.message,
+            true,
+          );
+        }
+      }
+
+      // ============================================================
+      // ROOM LISTENERS
+      // ============================================================
+      function setupRoomListeners() {
+        const pHandler = playersRef.on("value", (snap) => {
+          playersData = snap.exists() ? snap.val() : {};
+          renderWaitingPlayers();
+        });
+
+        const cHandler = chatRef.limitToLast(50).on("child_added", (snap) => {
+          const m = snap.val();
+          appendChat("wait-chat", m.name, m.text, m.system);
+        });
+
+        const gHandler = gameRef.on("value", (snap) => {
+          if (!snap.exists()) return;
+          gameState = snap.val();
+          if (gameState.status === "playing") {
+            showGame();
+            renderGameState();
+          } else if (gameState.status === "ended") {
+            showOutcome(gameState.winner);
+          }
+        });
+
+        // O'yinchi chiqib ketganda o'chirish
+        playersRef.child(myId).onDisconnect().remove();
+
+        unsubscribers.push(
+          () => playersRef.off("value", pHandler),
+          () => chatRef.off("child_added", cHandler),
+          () => gameRef.off("value", gHandler),
+        );
+      }
+
+      // ============================================================
+      // WAITING ROOM
+      // ============================================================
+      function showWaiting() {
+        document.getElementById("lobby").style.display = "none";
+        document.getElementById("waiting").style.display = "block";
+        document.getElementById("disp-code").textContent = roomCode;
+        if (isHost)
+          document.getElementById("host-controls").style.display = "block";
+      }
+
+      function renderWaitingPlayers() {
+        const grid = document.getElementById("players-grid");
+        grid.innerHTML = "";
+        const sorted = Object.values(playersData).sort(
+          (a, b) => a.joinedAt - b.joinedAt,
+        );
+        sorted.forEach((p) => {
+          const div = document.createElement("div");
+          div.className = "player-card" + (p.host ? " host" : "");
+          div.innerHTML = `
+            <div class="player-avatar">${p.emoji}</div>
+            <div class="player-name">${escHtml(p.name)}${p.id === myId ? " (siz)" : ""}</div>
+            ${p.host ? '<div class="host-badge">★ XONA EGASI</div>' : ""}
+          `;
+          grid.appendChild(div);
+        });
+        const count = sorted.length;
+        const maxSlots = Math.max(count + 2, 6);
+        for (let i = count; i < Math.min(maxSlots, 10); i++) {
+          const div = document.createElement("div");
+          div.className = "player-slot";
+          div.textContent = "Kutilmoqda...";
+          grid.appendChild(div);
+        }
+      }
+
+      function appendChat(boxId, name, text, system = false) {
+        const box = document.getElementById(boxId);
+        if (!box) return;
+        const div = document.createElement("div");
+        div.className = "chat-msg" + (system ? " system" : "");
+        div.innerHTML = `<span class="who">${escHtml(name)}:</span> ${escHtml(text)}`;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function sendWaitChat() {
+        const inp = document.getElementById("inp-wchat");
+        const txt = inp.value.trim();
+        if (!txt || !chatRef) return;
+        chatRef.push({
+          name: myName,
+          text: txt,
+          system: false,
+          ts: Date.now(),
+        });
+        inp.value = "";
+      }
+
+      // ============================================================
+      // START GAME (host only)
+      // ============================================================
+      async function startGame() {
+        const players = Object.values(playersData);
+        const n = players.length;
+        if (n < 4) {
+          showMsg("start-msg", "Kamida 4 o'yinchi kerak!", true);
+          return;
+        }
+
+        const mafiaCount =
+          parseInt(document.getElementById("inp-mafia").value) || 2;
+        const detCount =
+          parseInt(document.getElementById("inp-det").value) || 1;
+        const docCount =
+          parseInt(document.getElementById("inp-doc").value) || 1;
+        const specialCount = mafiaCount + detCount + docCount;
+        if (specialCount >= n) {
+          showMsg("start-msg", "Juda ko'p maxsus rol! Kamaytiring.", true);
+          return;
+        }
+
+        const roles = [
+          ...Array(mafiaCount).fill("mafia"),
+          ...Array(detCount).fill("detective"),
+          ...Array(docCount).fill("doctor"),
+          ...Array(n - specialCount).fill("civilian"),
+        ];
+        // Shuffle
+        for (let i = roles.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [roles[i], roles[j]] = [roles[j], roles[i]];
+        }
+
+        const shuffled = [...players].sort(() => Math.random() - 0.5);
+        const playerRoles = {};
+        shuffled.forEach((p, i) => {
+          playerRoles[p.id] = roles[i];
+        });
+
+        const initState = {
+          status: "playing",
+          phase: "day",
+          dayNum: 1,
+          playerRoles,
+          alive: Object.fromEntries(players.map((p) => [p.id, true])),
+          votes: {},
+          nightActions: {},
+          saved: null,
+          killed: null,
+          phaseStart: Date.now(),
+          phaseDuration: 60,
+          announcement: "O'yin boshlandi! Gumohlaringizni aytib o'ting.",
+          log: [
+            {
+              text: "O'yin boshlandi! Gumohlaringizni aytib o'ting.",
+              type: "system",
+              ts: Date.now(),
+            },
+          ],
+        };
+
+        await gameRef.set(initState);
+        chatRef.push({
+          name: "◆ SISTEMA",
+          text: "O'yin boshlandi! Rollarga qarang.",
+          system: true,
+          ts: Date.now(),
+        });
+      }
+
+      // ============================================================
+      // GAME SCREEN
+      // ============================================================
+      function showGame() {
+        document.getElementById("waiting").style.display = "none";
+        document.getElementById("game").style.display = "block";
+        // Game chat listenerini bir marta ulash
+        if (!gchatListenerActive) {
+          gchatListenerActive = true;
+          const gchatRef = db.ref("rooms/" + roomCode + "/gchat");
+          gchatRef.limitToLast(50).on("child_added", (snap) => {
+            const m = snap.val();
+            if (m.mafia && myRole !== "mafia") return;
+            appendChat("game-chat", m.name, m.text, m.system);
+          });
+        }
+      }
+
+      function renderGameState() {
+        if (!gameState) return;
+        myRole = gameState.playerRoles?.[myId];
+        const r = ROLES[myRole] || ROLES.civilian;
+
+        document.getElementById("role-icon").textContent = r.icon;
+        const rn = document.getElementById("role-name");
+        rn.textContent = r.label;
+        rn.className = "role-name " + r.cls;
+        document.getElementById("role-desc").textContent = r.desc;
+
+        const phase = gameState.phase;
+        const pLabel = document.getElementById("phase-label");
+        if (phase === "day") {
+          pLabel.textContent = "☀ KUN";
+          pLabel.className = "phase-badge day";
+        } else if (phase === "night") {
+          pLabel.textContent = "🌙 TUN";
+          pLabel.className = "phase-badge night";
+        } else if (phase === "vote") {
+          pLabel.textContent = "🗳 OVOZ";
+          pLabel.className = "phase-badge voting";
+        }
+
+        document.getElementById("day-num").textContent = gameState.dayNum || 1;
+        renderGamePlayers();
+        renderTimer();
+        renderStatusBar();
+        renderActionArea();
+        renderLog();
+      }
+
+      function renderGamePlayers() {
+        const list = document.getElementById("game-players");
+        list.innerHTML = "";
+        const players = Object.values(playersData).sort(
+          (a, b) => a.joinedAt - b.joinedAt,
+        );
+        const votes = gameState.votes || {};
+        const totalVotes = Object.values(votes).filter(Boolean).length;
+
+        players.forEach((p) => {
+          const alive = gameState.alive?.[p.id] !== false;
+          const isMe = p.id === myId;
+          const voteCount = Object.values(votes).filter(
+            (v) => v === p.id,
+          ).length;
+          const isSelected = selectedTarget === p.id;
+
+          const row = document.createElement("div");
+          row.className =
+            "player-row" +
+            (!alive ? " dead" : "") +
+            (isMe ? " self" : "") +
+            (isSelected ? " selected" : "");
+
+          row.innerHTML = `
+            <div class="p-emoji">${p.emoji}</div>
+            <div class="p-name">${escHtml(p.name)}</div>
+            ${isMe ? '<span class="p-tag you">SIZ</span>' : ""}
+            ${!alive ? '<span class="p-tag dead-tag">✝</span>' : ""}
+          `;
+
+          if (voteCount > 0 && gameState.phase === "vote") {
+            const bar = document.createElement("div");
+            bar.innerHTML = `
+              <div class="vote-bar"><div class="vote-fill" style="width:${Math.round((voteCount / Math.max(totalVotes, 1)) * 100)}%"></div></div>
+              <div class="vote-count">${voteCount} ovoz</div>
+            `;
+            row.appendChild(bar);
+          }
+
+          if (
+            alive &&
+            !isMe &&
+            (gameState.phase === "vote" || gameState.phase === "night")
+          ) {
+            row.style.cursor = "pointer";
+            row.onclick = () => selectTarget(p.id, p.name);
+          }
+
+          list.appendChild(row);
+        });
+      }
+
+      function renderStatusBar() {
+        const bar = document.getElementById("status-bar");
+        const alive = Object.values(gameState.alive || {}).filter(
+          Boolean,
+        ).length;
+        const total = Object.keys(gameState.playerRoles || {}).length;
+        const mafiaAlive = Object.entries(gameState.playerRoles || {}).filter(
+          ([id, r]) => r === "mafia" && gameState.alive?.[id] !== false,
+        ).length;
+        const civAlive = alive - mafiaAlive;
+
+        bar.innerHTML = `
+          <div class="stat-chip">👥 <span class="val">${alive}</span>/${total} tirik</div>
+          <div class="stat-chip">🔫 <span class="val">${mafiaAlive}</span> mafia</div>
+          <div class="stat-chip">👤 <span class="val">${civAlive}</span> shahar</div>
+        `;
+
+        document.getElementById("announce").textContent =
+          gameState.announcement || "";
+      }
+
+      function renderActionArea() {
+        const area = document.getElementById("action-area");
+        const title = document.getElementById("action-title");
+        const content = document.getElementById("action-content");
+        const amAlive = gameState.alive?.[myId] !== false;
+
+        if (!amAlive) {
+          area.style.display = "none";
+          return;
+        }
+
+        const phase = gameState.phase;
+
+        if (phase === "vote") {
+          area.style.display = "block";
+          title.textContent = "🗳 Kimni chiqaramiz?";
+          content.innerHTML = selectedTarget
+            ? `<button class="btn danger" onclick="castVote()" style="width:auto;">
+                ${escHtml(playersData[selectedTarget]?.name || "?")} ni ovozga qo'yish
+               </button>
+               <button class="btn ghost" onclick="clearTarget()" style="margin-top:0.5rem;">Bekor</button>`
+            : '<p style="color:var(--muted);font-style:italic;">O\'yinchiga bosing va ovoz bering</p>';
+          return;
+        }
+
+        if (phase === "night") {
+          if (myRole === "mafia") {
+            area.style.display = "block";
+            title.textContent = "🔫 Kim o'ldiramiz?";
+          } else if (myRole === "detective") {
+            area.style.display = "block";
+            title.textContent = "🔍 Kimni tekshiramiz?";
+          } else if (myRole === "doctor") {
+            area.style.display = "block";
+            title.textContent = "💉 Kimni saqlaymiz?";
+          } else {
+            area.style.display = "block";
+            title.textContent = "💤 Uxlaysiz...";
+            content.innerHTML =
+              '<p style="color:var(--muted);font-style:italic;">Mafia ish qilmoqda...</p>';
+            return;
+          }
+
+          const hasActed = !!gameState.nightActions?.[myId];
+          if (hasActed) {
+            const targetId = gameState.nightActions[myId];
+            content.innerHTML = `<p style="color:var(--green2);">✅ Tanlandingiz: ${escHtml(playersData[targetId]?.name || "?")}</p>`;
+          } else {
+            content.innerHTML = selectedTarget
+              ? `<button class="btn" onclick="doNightAction()" style="width:auto;">
+                  ${escHtml(playersData[selectedTarget]?.name || "?")} ni tanlash ✓
+                 </button>
+                 <button class="btn ghost" onclick="clearTarget()" style="margin-top:0.5rem;">Bekor</button>`
+              : '<p style="color:var(--muted);font-style:italic;">O\'yinchiga bosib tanlang</p>';
+          }
+          return;
+        }
+
+        area.style.display = "none";
+      }
+
+      function renderLog() {
+        const box = document.getElementById("game-log");
+        const logs = gameState.log || [];
+        box.innerHTML = logs
+          .slice(-30)
+          .map(
+            (l) =>
+              `<div class="log-entry ${l.type || ""}">${escHtml(l.text)}</div>`,
+          )
+          .join("");
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function renderTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        const start = gameState.phaseStart || Date.now();
+        const dur = (gameState.phaseDuration || 60) * 1000;
+        const total = dur / 1000;
+        timerTotal = total;
+
+        function tick() {
+          const elapsed = (Date.now() - start) / 1000;
+          const remaining = Math.max(0, total - elapsed);
+          document.getElementById("timer-text").textContent =
+            Math.ceil(remaining);
+          const pct = remaining / total;
+          document
+            .getElementById("timer-circle")
+            .setAttribute("stroke-dashoffset", 138.2 * (1 - pct));
+          if (remaining <= 0) {
+            clearInterval(timerInterval);
+            if (isHost) advancePhase();
+          }
+        }
+        tick();
+        timerInterval = setInterval(tick, 1000);
+      }
+
+      function sendGameChat() {
+        const inp = document.getElementById("inp-gchat");
+        const txt = inp.value.trim();
+        if (!txt || !roomCode) return;
+        const isMafiaChat = gameState?.phase === "night" && myRole === "mafia";
+        db.ref("rooms/" + roomCode + "/gchat").push({
+          name: myName,
+          text: txt,
+          system: false,
+          mafia: isMafiaChat,
+          ts: Date.now(),
+        });
+        inp.value = "";
+      }
+
+      // ============================================================
+      // ACTIONS
+      // ============================================================
+      function selectTarget(id) {
+        if (id === myId) return;
+        if (gameState.alive?.[id] === false) return;
+        selectedTarget = id;
+        renderGamePlayers();
+        renderActionArea();
+      }
+
+      function clearTarget() {
+        selectedTarget = null;
+        renderGamePlayers();
+        renderActionArea();
+      }
+
+      function castVote() {
+        if (!selectedTarget) return;
+        gameRef.child("votes/" + myId).set(selectedTarget);
+        selectedTarget = null;
+        renderActionArea();
+      }
+
+      function doNightAction() {
+        if (!selectedTarget) return;
+        gameRef.child("nightActions/" + myId).set(selectedTarget);
+        selectedTarget = null;
+        renderActionArea();
+      }
+
+      // ============================================================
+      // PHASE ADVANCEMENT (HOST ONLY)
+      // ============================================================
+      async function advancePhase() {
+        if (!gameState || !isHost) return;
+        const phase = gameState.phase;
+        const playerRoles = gameState.playerRoles || {};
+        const alive = { ...gameState.alive };
+        const log = [...(gameState.log || [])];
+        let newPhase, announcement;
+        const votes = gameState.votes || {};
+        const nightActions = gameState.nightActions || {};
+
+        if (phase === "day") {
+          newPhase = "vote";
+          announcement = "🗳 Ovozlash boshlanadi — kimni chiqaramiz?";
+          log.push({
+            text: "Ovozlash boshlandi.",
+            type: "important",
+            ts: Date.now(),
+          });
+
+          await gameRef.update({
+            phase: newPhase,
+            votes: {},
+            announcement,
+            log,
+            phaseStart: Date.now(),
+            phaseDuration: 60,
+          });
+        } else if (phase === "vote") {
+          const tally = {};
+          Object.values(votes).forEach((id) => {
+            tally[id] = (tally[id] || 0) + 1;
+          });
+          const maxVotes = Math.max(0, ...Object.values(tally));
+          const eliminated =
+            maxVotes > 0
+              ? Object.keys(tally).find((id) => tally[id] === maxVotes)
+              : null;
+
+          if (eliminated) {
+            alive[eliminated] = false;
+            const eName = playersData[eliminated]?.name || "?";
+            const eRole = playerRoles[eliminated] || "civilian";
+            announcement = `☠ ${eName} chiqarildi! Roli: ${ROLES[eRole]?.label || eRole}`;
+            log.push({ text: announcement, type: "death", ts: Date.now() });
+          } else {
+            announcement = "🤝 Hech kimni chiqarib bo'lmadi";
+            log.push({ text: announcement, type: "system", ts: Date.now() });
+          }
+
+          const win = checkWin(playerRoles, alive);
+          if (win) {
+            await gameRef.update({
+              status: "ended",
+              winner: win,
+              alive,
+              log,
+              announcement,
+            });
+            return;
+          }
+
+          newPhase = "night";
+          announcement = "🌙 Tun tushdi. Mafia ish qilmoqda...";
+          log.push({ text: "Tun boshlandi.", type: "system", ts: Date.now() });
+
+          await gameRef.update({
+            phase: newPhase,
+            alive,
+            votes: {},
+            nightActions: {},
+            announcement,
+            log,
+            phaseStart: Date.now(),
+            phaseDuration: 45,
+          });
+        } else if (phase === "night") {
+          let mafiaKill = null,
+            doctorSave = null;
+
+          Object.entries(nightActions).forEach(([actorId, targetId]) => {
+            const role = playerRoles[actorId];
+            if (role === "mafia") mafiaKill = targetId;
+            if (role === "doctor") doctorSave = targetId;
+          });
+
+          if (mafiaKill && mafiaKill !== doctorSave) {
+            alive[mafiaKill] = false;
+            const kName = playersData[mafiaKill]?.name || "?";
+            log.push({
+              text: `☀ Tong otdi. ${kName} o'ldirildi!`,
+              type: "death",
+              ts: Date.now(),
+            });
+          } else if (mafiaKill && mafiaKill === doctorSave) {
+            log.push({
+              text: "☀ Tong otdi. Doktor kimnidir qutqardi!",
+              type: "important",
+              ts: Date.now(),
+            });
+          } else {
+            log.push({
+              text: "☀ Tong otdi. Hamma omon qoldi!",
+              type: "system",
+              ts: Date.now(),
+            });
+          }
+
+          const win = checkWin(playerRoles, alive);
+          if (win) {
+            await gameRef.update({
+              status: "ended",
+              winner: win,
+              alive,
+              log,
+              announcement: "O'yin tugadi!",
+            });
+            return;
+          }
+
+          newPhase = "day";
+          announcement = "☀ Yangi kun! Muhokama boshlang.";
+          log.push({ text: "Kun boshlandi.", type: "system", ts: Date.now() });
+
+          await gameRef.update({
+            phase: newPhase,
+            dayNum: (gameState.dayNum || 1) + 1,
+            alive,
+            votes: {},
+            nightActions: {},
+            announcement,
+            log,
+            phaseStart: Date.now(),
+            phaseDuration: 60,
+          });
+        }
+      }
+
+      function checkWin(roles, alive) {
+        const aliveIds = Object.keys(alive).filter((id) => alive[id] !== false);
+        const mafiaAlive = aliveIds.filter(
+          (id) => roles[id] === "mafia",
+        ).length;
+        const othersAlive = aliveIds.filter(
+          (id) => roles[id] !== "mafia",
+        ).length;
+        if (mafiaAlive === 0) return "city";
+        if (mafiaAlive >= othersAlive) return "mafia";
+        return null;
+      }
+
+      // ============================================================
+      // OUTCOME
+      // ============================================================
+      function showOutcome(winner) {
+        if (timerInterval) clearInterval(timerInterval);
+        const banner = document.getElementById("outcome-banner");
+        banner.style.display = "flex";
+        if (winner === "mafia") {
+          banner.className = "outcome-banner mafia-wins";
+          document.getElementById("outcome-emoji").textContent = "🔫";
+          document.getElementById("outcome-title").textContent =
+            "MAFIA G'ALABA";
+          document.getElementById("outcome-desc").textContent =
+            "Qorong'u kuchlar shaharni bosib oldi.";
+        } else {
+          banner.className = "outcome-banner city-wins";
+          document.getElementById("outcome-emoji").textContent = "🏆";
+          document.getElementById("outcome-title").textContent =
+            "SHAHAR G'ALABA";
+          document.getElementById("outcome-desc").textContent =
+            "Tinch fuqarolar mafiyani yengdi!";
+        }
+      }
+
+      function backToLobby() {
+        unsub();
+        if (timerInterval) clearInterval(timerInterval);
+        document.getElementById("outcome-banner").style.display = "none";
+        document.getElementById("game").style.display = "none";
+        document.getElementById("lobby").style.display = "flex";
+        gameState = null;
+        playersData = {};
+        myRole = null;
+        selectedTarget = null;
+        roomCode = null;
+        isHost = false;
+      }
+
+      function leaveRoom() {
+        if (roomCode && playersRef && myId) playersRef.child(myId).remove();
+        unsub();
+        if (timerInterval) clearInterval(timerInterval);
+        document.getElementById("waiting").style.display = "none";
+        document.getElementById("lobby").style.display = "flex";
+        gameState = null;
+        playersData = {};
+        roomCode = null;
+        isHost = false;
+      }
+
+      // Start
+      init();
+    </script>
+  </body>
+</html>
